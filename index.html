@@ -64,6 +64,7 @@ header svg{width:44px;height:44px;flex:none}
 form{display:flex;gap:6px;margin:8px 0}form[hidden]{display:none}
 form.col{flex-direction:column}
 .err{color:var(--red);font-weight:600}
+.okmsg{background:#1f6b3f;color:#eafff1;border-radius:12px;padding:8px 10px;font-weight:600}
 .pass{background:var(--panel);border-radius:12px;padding:10px;border:2px dashed var(--gold)}
 .pass b{color:var(--gold)}
 .win{background:var(--gold);color:#2a1300;border-radius:14px;padding:12px;margin:8px 0 12px;text-align:center}
@@ -122,15 +123,16 @@ footer{text-align:center;font-size:13px;color:var(--mute);margin-top:6px}
           <input id="pcode" maxlength="9" placeholder="Receipt code" autocapitalize="characters" required>
           <button id="unlockBtn">Unlock</button>
         </form>
-        <p class="mini">Your phone number is only used to contact winners. It never shows on the leaderboard.</p>
+        <p class="mini">Your phone number is only used to contact winners. It never shows on the leaderboard. By playing you accept the <a href="terms.html" style="color:var(--gold)">competition rules</a>.</p>
         <p class="mini" id="demoHint" hidden></p>
       </div>
       <div id="ready" hidden>
         <p class="pass" id="passInfo"></p>
         <button id="go">Play</button>
-        <p class="mini">Play as often as you like until your code expires. Only your best score counts.</p>
+        <p class="mini">Play as often as you like. Only your best score counts.</p>
       </div>
       <p class="err" id="err" hidden></p>
+      <p class="okmsg" id="okMsg" hidden></p>
     </div>
   </div>
   <div class="over" id="end" hidden>
@@ -181,9 +183,9 @@ const DAY=864e5;
 $('#shopName').textContent=CONFIG.shopName;$('#tagline').textContent=CONFIG.tagline;
 $('#promoHead').textContent=CONFIG.promoHead;$('#promoText').textContent=CONFIG.promoText;
 $('#prize').textContent=CONFIG.prize;
-$('#lockText').textContent=`Your receipt code unlocks ${CONFIG.passDays} days of play.`;
+$('#lockText').textContent='The code on your card unlocks the game until the competition ends.';
 $('#pcode').placeholder='Receipt code, e.g. '+CONFIG.codeExample;
-$('#foot').textContent=(LIVE?'':'Demo for a fictional store · ')+CONFIG.footer;
+$('#foot').innerHTML=esc((LIVE?'':'Demo for a fictional store · ')+CONFIG.footer)+' · <a href="terms.html" style="color:inherit">Rules</a>';
 document.title=CONFIG.shopName+' Tap to Win';
 
 const MESSAGES={
@@ -192,7 +194,7 @@ const MESSAGES={
   contest_closed:'This competition has ended. Watch out for the next one!',
   bad_phone:'Enter a Zambian mobile number, e.g. 0977 123 456.',
   bad_name:'Please enter your name.',
-  pass_expired:`Your ${CONFIG.passDays} days are up. Shop again for a new code!`,
+  pass_expired:'Your pass has ended. Get a new card when you shop to keep playing!',
   too_fast:'Too quick! Wait a few seconds between games.',
   score_rejected:"That score couldn't be accepted.",
   invalid_token:'Please enter your receipt code again.',
@@ -214,6 +216,7 @@ async function rpc(fn,args){
 }
 const online={
   redeem:(code,name,phone)=>rpc('redeem_code',{p_code:code,p_name:name,p_phone:phone}),
+  addCode:(token,code)=>rpc('add_code',{p_token:token,p_code:code}),
   status:token=>rpc('player_status',{p_token:token}),
   submit:(token,score,shots,hits)=>rpc('submit_score',{p_token:token,p_score:score,p_shots:shots,p_hits:hits}),
   board:limit=>rpc('leaderboard',{p_limit:limit})
@@ -234,6 +237,13 @@ const demo={
     const p=db.players[ph]||{token:'demo-'+ph};
     p.name=name.trim().slice(0,18);p.access_until=new Date(Math.max(Date.now(),+new Date(p.access_until||0))+CONFIG.passDays*DAY).toISOString();
     db.players[ph]=p;save('tapDemo',db);return{token:p.token,name:p.name,access_until:p.access_until};
+  },
+  async addCode(token,code){
+    const db=dget(),p=Object.values(db.players).find(x=>x.token===token);code=code.trim().toUpperCase();
+    if(!p)throw new Error('invalid_token');
+    if(!DEMO_CODES.includes(code))throw new Error('invalid_code');
+    p.access_until=new Date(Math.max(Date.now(),+new Date(p.access_until))+CONFIG.passDays*DAY).toISOString();
+    save('tapDemo',db);return{token,name:p.name,access_until:p.access_until,added:true};
   },
   async status(token){
     const db=dget(),p=Object.values(db.players).find(x=>x.token===token);
@@ -258,11 +268,24 @@ const api=LIVE?online:demo;
 
 /* ---------- Player pass ---------- */
 let me=load('tapPlayer',null); // {token,name,access_until}
-function showErr(m){const e=$('#err');e.textContent=m||'';e.hidden=!m}
+function showErr(m){const e=$('#err');e.textContent=m||'';e.hidden=!m;if(m)showOk('')}
+function showOk(m){const e=$('#okMsg');e.textContent=m||'';e.hidden=!m}
+// A code from a scanned card arrives as ?code=MZ-XXXXXX
+const urlCode=(new URLSearchParams(location.search).get('code')||'').trim().toUpperCase().slice(0,12);
+if(urlCode){try{history.replaceState(null,'',location.pathname)}catch(e){}}
+async function applyCode(code){
+  const r=await api.addCode(me.token,code);
+  me.name=r.name;me.access_until=r.access_until;save('tapPlayer',me);
+  const days=Math.ceil((new Date(r.access_until)-Date.now())/DAY);
+  showOk(r.added?`Code ${code} added! You can play for ${days} more day${days>1?'s':''}.`:`Code ${code} is already on your account.`);
+  beep(880,.15,'triangle');
+}
 function showGate(){
   $('#loading').hidden=true;
   const ok=me&&new Date(me.access_until)>new Date();
   $('#lock').hidden=!!ok;$('#ready').hidden=!ok;
+  for(const id of ['#pname','#pphone']){$(id).hidden=!!me;$(id).required=!me}
+  $('#lockText').textContent=me?`Welcome back, ${me.name}! Enter a new code from your card to keep playing.`:`The code on your card unlocks the game until the competition ends.`;
   $('#demoHint').hidden=LIVE;$('#demoHint').textContent='Demo codes to try: '+DEMO_CODES.join(', ');
   if(ok){
     const days=Math.ceil((new Date(me.access_until)-Date.now())/DAY);
@@ -278,8 +301,7 @@ function showWin(c){
   w.hidden=false;
 }
 async function refresh(){
-  if(!me){showGate();return}
-  try{
+  if(me)try{
     const s=await api.status(me.token);
     me.name=s.name;me.access_until=s.access_until;save('tapPlayer',me);
     if(s.best!=null)ui.best.textContent=s.best;
@@ -287,15 +309,25 @@ async function refresh(){
   }catch(e){
     if(e.message==='invalid_token'){me=null;save('tapPlayer',null)}
   }
+  if(urlCode){
+    if(me){try{await applyCode(urlCode)}catch(e){showErr(msgFor(e))}}
+    else{$('#pcode').value=urlCode;showOk('Your card code is filled in. Add your name and phone, then tap Unlock.')}
+  }
   showGate();
+  if(urlCode&&!me)$('#pname').focus();
 }
 $('#codeForm').addEventListener('submit',async e=>{
   e.preventDefault();showErr('');
   const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='Checking…';
   try{
-    const r=await api.redeem($('#pcode').value,$('#pname').value,$('#pphone').value);
-    me={token:r.token,name:r.name,access_until:r.access_until};save('tapPlayer',me);
-    $('#pcode').value='';beep(880,.15,'triangle');await refresh();
+    const code=$('#pcode').value.trim().toUpperCase();
+    if(me){await applyCode(code)}
+    else{
+      const r=await api.redeem(code,$('#pname').value,$('#pphone').value);
+      me={token:r.token,name:r.name,access_until:r.access_until};save('tapPlayer',me);
+      showOk('Unlocked! Good luck.');beep(880,.15,'triangle');
+    }
+    $('#pcode').value='';showErr('');showGate();
   }catch(err){showErr(msgFor(err));beep(140,.12,'sine')}
   btn.disabled=false;btn.textContent='Unlock';
 });

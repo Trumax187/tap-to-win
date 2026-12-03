@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Owner Dashboard · Tap to Win</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shop owner's weekly report: plain, confident, numbers first
+   IDEA: the campaign's scoreboard, the business side of the game
+   PICTURE: the daily codes-used columns, big, under the key numbers
+   COLOUR and TYPE: light page, indigo ink, one orange series, gold for winners; Bungee headings + Rubik
+   LAYOUT: header bar, KPI row, daily chart, branches, top players, winners, actions */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f3fa,#120e2b);--card:light-dark(#fff,#1d1747);--ink:light-dark(#1d1747,#f4f1ff);--mute:light-dark(#5f5a86,#b9b2e6);
+ --line:light-dark(#e3e0f0,#2f2870);--or:light-dark(#f26b0f,#ff8a33);--orsoft:light-dark(#ffe2cc,#5a2c10);--gold:#ffd54a;--ok:light-dark(#157a40,#4ad987);--bad:light-dark(#c0182b,#ff6b7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:16px max(4vw,12px) 40px}
+h1{font:400 clamp(22px,5vw,32px)/1.1 Bungee,sans-serif;margin:0}
+h2{font:400 18px/1.2 Bungee,sans-serif;margin:0 0 10px}
+.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.head .meta{color:var(--mute);font-size:15px}
+.pill{display:inline-block;font-weight:700;font-size:13px;padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle}
+.pill.open{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.pill.closed{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 15px Rubik,sans-serif;border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+button.main{background:var(--or);border-color:var(--or);color:#fff}
+button.warn{background:var(--bad);border-color:var(--bad);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:12px}
+.kpi b{display:block;font:400 clamp(28px,6vw,38px)/1.05 Bungee,sans-serif;white-space:nowrap}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px;margin-top:12px}
+/* daily chart */
+.chart{position:relative;height:220px;display:flex;align-items:flex-end;gap:6px;padding:0 0 24px;border-bottom:1px solid var(--line)}
+.col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;cursor:default}
+.col .bar{width:min(100%,44px);background:var(--or);border-radius:4px 4px 0 0;min-height:2px}
+.col .v{font-size:13px;font-weight:600;margin-bottom:3px}
+.col .d{position:absolute;bottom:-22px;font-size:12px;color:var(--mute);white-space:nowrap}
+.col:hover .bar,.col:focus .bar{filter:brightness(1.12)}
+.tip{position:absolute;z-index:3;background:var(--ink);color:var(--card);border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.4;pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%)}
+.legend-note{color:var(--mute);font-size:13px;margin:8px 0 0}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;color:var(--mute);font-weight:600;font-size:13px;padding:6px 6px;border-bottom:1px solid var(--line)}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;min-width:60px}
+.meter i{display:block;height:100%;background:var(--or);border-radius:4px}
+.rank{font-family:Bungee,sans-serif;width:2.2em}
+.win{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.tag.paid{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.wait{background:color-mix(in srgb,var(--or) 18%,transparent);color:var(--or)}
+a{color:inherit}
+.empty{color:var(--mute);padding:10px 0}
+/* forms */
+label{display:block;font-weight:600;font-size:14px;margin:8px 0 3px}
+input,select{width:100%;font:16px Rubik,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:46px}
+.formrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;align-items:end}
+.out{margin-top:10px;font-size:15px}
+.err{color:var(--bad);font-weight:600}
+.okmsg{color:var(--ok);font-weight:600}
+.login{max-width:420px;margin:12vh auto 0}
+.login p{color:var(--mute)}
+.note{color:var(--mute);font-size:13px;margin-top:20px}
+@media(max-width:600px){
+  table{font-size:14px}
+  .kpi b{font-size:26px}
+  .stack td[colspan]{padding-inline-start:0}.stack td[colspan]::before{display:none}
+  .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}
+  .stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em;text-align:start}
+  .stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute);font-size:13px}
+  .stack td.n{text-align:start}
+  .col .v{font-size:11px}.col .d{font-size:11px}
+}
+@media(prefers-reduced-motion:no-preference){.col .bar{transition:height .4s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+  <section class="login card" id="login" hidden>
+    <h1>Owner Dashboard</h1>
+    <p>Tap to Win campaign results. Enter the owner PIN.</p>
+    <form id="loginForm">
+      <label for="pin">Owner PIN</label>
+      <input id="pin" placeholder="e.g. JV48-LS3C" maxlength="9" autocomplete="off" style="text-transform:uppercase" required>
+      <button class="main" style="width:100%;margin-top:12px">Open dashboard</button>
+    </form>
+    <p class="err" id="loginErr" hidden></p>
+  </section>
+
+  <div id="dash" hidden>
+    <div class="head">
+      <div>
+        <h1 id="cName"></h1>
+        <div class="meta" id="cMeta"></div>
+      </div>
+      <div class="btns"><button id="reload">Refresh</button><button id="logout">Log out</button></div>
+    </div>
+    <p class="err" id="err" hidden></p>
+
+    <div class="kpis" id="kpis"></div>
+
+    <section class="card">
+      <h2>Cards used per day</h2>
+      <div class="chart" id="chart" role="list" aria-label="Cards used per day"></div>
+      <p class="legend-note">Each column is one day of the campaign. Tap or hover a day for players and games.</p>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Branches</h2>
+        <table class="stack" id="branches"><thead><tr><th>Branch</th><th class="n">Cards given</th><th class="n">Used</th><th>Use rate</th><th class="n">Players</th></tr></thead><tbody></tbody></table>
+      </section>
+      <section class="card">
+        <h2>Top 10 players</h2>
+        <table class="stack" id="top"><thead><tr><th>#</th><th>Name</th><th>Phone</th><th class="n">Best</th></tr></thead><tbody></tbody></table>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:12px">
+      <h2>Winners and prizes</h2>
+      <table class="stack" id="claims"><thead><tr><th>Place</th><th>Name</th><th>Phone</th><th>Claim code</th><th>Prize</th><th>Status</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <div class="grid2">
+      <section class="card">
+        <h2>Make new codes</h2>
+        <form id="codesForm">
+          <div class="formrow">
+            <div><label for="nCodes">How many</label><input id="nCodes" type="number" min="1" max="1000" value="200" inputmode="numeric" required></div>
+            <div><label for="branch">For branch</label><select id="branch" required></select></div>
+          </div>
+          <button class="main" style="margin-top:10px">Make codes</button>
+        </form>
+        <div class="out" id="codesOut"></div>
+      </section>
+      <section class="card">
+        <h2>End the competition</h2>
+        <p style="margin:0;color:var(--mute);font-size:15px">Stops play now and creates a claim code for each winner. Winners see it in the game.</p>
+        <form id="closeForm">
+          <div class="formrow">
+            <div><label for="nTop">Number of winners</label><input id="nTop" type="number" min="1" max="20" value="3" inputmode="numeric" required></div>
+            <div><label for="prize">Prize</label><input id="prize" required></div>
+          </div>
+          <button class="warn" id="closeBtn" style="margin-top:10px">End competition</button>
+        </form>
+        <div class="out" id="closeOut"></div>
+      </section>
+    </div>
+    <p class="note">Built by NAZON. "Sales from cards" is a minimum: each used card means at least one qualifying purchase.</p>
+  </div>
+</main>
+<script>
+{
+/* SETTINGS: same project as the game */
+const CONFIG={
+  shopName:'Mwezi Mart',
+  minSpend:100,            // a card is given for every K100 spent
+  prize:'K1,000 Mwezi Mart voucher',
+  supabaseUrl:'https://ufgbalbawzvbpmzhsddx.supabase.co',
+  supabaseKey:'sb_publishable_vtuCADW7iQ0JTWheExOZKA_S4nXo9Kf'
+};
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const n=x=>Number(x||0).toLocaleString('en-US');
+const MESSAGES={bad_pin:'That PIN is not valid.',bad_count:'Make between 1 and 1,000 codes at a time.',bad_input:'Check the number of winners (1 to 20) and the prize.',network:'No connection. Check the internet and try again.'};
+const msgFor=e=>MESSAGES[e&&e.message]||(e&&e.message&&/Unknown branch/.test(e.message)?'That branch does not exist.':MESSAGES.network);
+$('#prize').value=CONFIG.prize;
+
+async function rpc(fn,args){
+  let r;
+  try{
+    r=await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/${fn}`,{method:'POST',
+      headers:Object.assign({'Content-Type':'application/json',apikey:CONFIG.supabaseKey},CONFIG.supabaseKey.startsWith('eyJ')?{Authorization:'Bearer '+CONFIG.supabaseKey}:{}),
+      body:JSON.stringify(args)});
+  }catch(e){throw new Error('network')}
+  const data=await r.json().catch(()=>null);
+  if(!r.ok)throw new Error((data&&data.message)||'network');
+  return data;
+}
+let pin=load('ownerPin',null),data=null;
+
+function showLogin(m){$('#login').hidden=false;$('#dash').hidden=true;$('#loginErr').textContent=m||'';$('#loginErr').hidden=!m}
+$('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();pin=$('#pin').value.trim().toUpperCase();
+  const ok=await refresh();if(ok){save('ownerPin',pin);$('#pin').value=''}
+});
+$('#logout').addEventListener('click',()=>{pin=null;save('ownerPin',null);showLogin('')});
+$('#reload').addEventListener('click',()=>refresh());
+
+async function refresh(){
+  const b=$('#reload');b.disabled=true;b.textContent='Loading…';
+  try{
+    data=await rpc('owner_dashboard',{p_pin:pin});
+    $('#login').hidden=true;$('#dash').hidden=false;$('#err').hidden=true;render();return true;
+  }catch(e){
+    if(e.message==='bad_pin'){pin=null;save('ownerPin',null);showLogin(MESSAGES.bad_pin)}
+    else if($('#dash').hidden)showLogin(msgFor(e));
+    else{$('#err').textContent=msgFor(e);$('#err').hidden=false}
+    return false;
+  }finally{b.disabled=false;b.textContent='Refresh'}
+}
+const dfmt=(d,o)=>new Date(d).toLocaleString('en-GB',o);
+function render(){
+  const c=data.contest,t=data.totals;
+  $('#cName').textContent=c.name;
+  const end=new Date(c.ends_at),days=Math.ceil((end-Date.now())/864e5);
+  $('#cMeta').innerHTML=`${esc(dfmt(c.starts_at,{day:'numeric',month:'short'}))} to ${esc(dfmt(c.ends_at,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}`+
+    (c.open?`<span class="pill open">Open · ${days} day${days===1?'':'s'} left</span>`:`<span class="pill closed">Ended</span>`);
+  const useRate=t.codes_made?Math.round(t.codes_used/t.codes_made*100):0;
+  const kp=[
+    [n(t.players),'Players',''],
+    [n(t.codes_used),'Cards used',`${useRate}% of ${n(t.codes_made)} cards given out`],
+    [n(t.games),'Games played',t.players?`${(t.games/t.players).toFixed(1)} games per player`:''],
+    ['K'+n(t.codes_used*CONFIG.minSpend),'Sales from cards',`at least: ${n(t.codes_used)} × K${n(CONFIG.minSpend)}`]
+  ];
+  $('#kpis').innerHTML=kp.map(([v,l,s])=>`<div class="card kpi"><b>${esc(v)}</b><span>${esc(l)}</span>${s?`<small>${esc(s)}</small>`:''}</div>`).join('');
+  drawChart();
+  const br=data.branches;
+  $('#branches tbody').innerHTML=br.length?br.map(b=>{const r=b.made?Math.round(b.used/b.made*100):0;
+    return `<tr><td>${esc(b.name)}</td><td class="n">${n(b.made)}</td><td class="n">${n(b.used)}</td><td><div class="meter" title="${r}%"><i style="width:${r}%"></i></div> <span style="font-size:13px">${r}%</span></td><td class="n">${n(b.players)}</td></tr>`}).join('')
+    :'<tr><td colspan="5" class="empty">No branches yet. Add them in Supabase with add_branch().</td></tr>';
+  const keep=$('#branch').value;
+  $('#branch').innerHTML=br.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
+  if(keep&&br.some(b=>b.id===keep))$('#branch').value=keep;
+  $('#top tbody').innerHTML=data.top.length?data.top.map(p=>`<tr class="${p.rank<=3?'win':''}"><td class="rank">${esc(p.rank)}</td><td>${esc(p.name)}</td><td><a href="tel:${esc(p.phone)}">${esc(p.phone)}</a></td><td class="n">${n(p.best)}</td></tr>`).join('')
+    :'<tr><td colspan="4" class="empty">No scores yet.</td></tr>';
+  $('#claims tbody').innerHTML=data.claims.length?data.claims.map(w=>`<tr><td class="rank">${esc(w.place)}</td><td>${esc(w.name)}</td><td><a href="tel:${esc(w.phone)}">${esc(w.phone)}</a></td><td style="font-family:ui-monospace,monospace">${esc(w.code)}</td><td>${esc(w.prize)}</td><td>${w.claimed_at?`<span class="tag paid">Paid</span> <span style="font-size:13px">${esc(w.branch)} · ${esc(w.paid_by)} · ${esc(dfmt(w.claimed_at,{day:'numeric',month:'short'}))}</span>`:'<span class="tag wait">Not collected</span>'}</td></tr>`).join('')
+    :'<tr><td colspan="6" class="empty">Winners appear here when you end the competition.</td></tr>';
+  $('#closeBtn').textContent=c.open?'End competition':'Update winner list';
+}
+// Daily columns: one series, labelled at the top, tooltip on hover/tap
+function drawChart(){
+  const d=data.daily,el=$('#chart');
+  if(!d.length){el.innerHTML='<p class="empty">No days yet.</p>';return}
+  const max=Math.max(1,...d.map(x=>x.codes_used)),narrow=el.clientWidth<520;
+  el.innerHTML=d.map((x,i)=>{
+    const h=Math.max(1,Math.round(x.codes_used/max*82));
+    const day=new Date(x.day+'T12:00:00');
+    const lab=narrow?day.toLocaleDateString('en-GB',{day:'numeric'}):day.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});
+    return `<div class="col" role="listitem" tabindex="0" data-i="${i}" aria-label="${esc(day.toDateString())}: ${x.codes_used} cards used">
+      <span class="v">${x.codes_used}</span><div class="bar" style="height:${h}%"></div><span class="d">${esc(lab)}</span></div>`}).join('');
+}
+let tip=null;
+function showTip(col){
+  hideTip();const x=data.daily[+col.dataset.i];const r=col.getBoundingClientRect(),cr=$('#chart').getBoundingClientRect();
+  tip=document.createElement('div');tip.className='tip';
+  tip.innerHTML=`<b>${esc(new Date(x.day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}))}</b><br>${x.codes_used} cards used<br>${x.new_players} new players<br>${x.games} games played`;
+  $('#chart').appendChild(tip);
+  const left=Math.min(Math.max(r.left-cr.left+r.width/2,80),cr.width-80);
+  tip.style.left=left+'px';tip.style.top=Math.max(60,col.querySelector('.bar').getBoundingClientRect().top-cr.top-6)+'px';
+}
+function hideTip(){if(tip){tip.remove();tip=null}}
+$('#chart').addEventListener('pointerover',e=>{const c=e.target.closest('.col');if(c)showTip(c)});
+$('#chart').addEventListener('pointerleave',hideTip);
+$('#chart').addEventListener('focusin',e=>{const c=e.target.closest('.col');if(c)showTip(c)});
+$('#chart').addEventListener('focusout',hideTip);
+const ro=new ResizeObserver(()=>{if(data)drawChart()});ro.observe($('#chart'));
+
+// Make codes, then hand them to the card maker
+$('#codesForm').addEventListener('submit',async e=>{
+  e.preventDefault();const b=e.submitter||$('#codesForm button');b.disabled=true;b.textContent='Making…';
+  const out=$('#codesOut');out.innerHTML='';
+  try{
+    const codes=await rpc('owner_make_codes',{p_pin:pin,p_n:+$('#nCodes').value,p_branch:$('#branch').value});
+    const bname=$('#branch').selectedOptions[0].textContent;
+    out.innerHTML=`<p class="okmsg">${codes.length} new codes made for ${esc(bname)}.</p><div class="btns"><button class="main" id="toCards">Print cards</button><button id="copyCodes">Copy codes</button></div>`;
+    $('#toCards').addEventListener('click',()=>{save('cardCodes',codes.join('\n'));location.href='cards.html'});
+    $('#copyCodes').addEventListener('click',async ev=>{try{await navigator.clipboard.writeText(codes.join('\n'));ev.target.textContent='Copied ✓'}catch(er){ev.target.textContent='Copy blocked'}});
+    refresh();
+  }catch(er){out.innerHTML=`<p class="err">${esc(msgFor(er))}</p>`}
+  b.disabled=false;b.textContent='Make codes';
+});
+// End competition: tap twice to confirm
+let armed=false;
+$('#closeForm').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('#closeBtn'),out=$('#closeOut');
+  if(!armed){armed=true;b.textContent='Tap again to confirm';out.innerHTML='<p class="err">This stops all play now. Tap again within 5 seconds to confirm.</p>';
+    setTimeout(()=>{if(armed){armed=false;out.innerHTML='';render()}},5000);return}
+  armed=false;b.disabled=true;b.textContent='Ending…';
+  try{
+    const w=await rpc('owner_close_contest',{p_pin:pin,p_top:+$('#nTop').value,p_prize:$('#prize').value});
+    out.innerHTML=`<p class="okmsg">Done. ${w?w.length:0} winner${w&&w.length===1?'':'s'} now have claim codes.</p>`;
+    await refresh();
+  }catch(er){out.innerHTML=`<p class="err">${esc(msgFor(er))}</p>`}
+  b.disabled=false;if(data)render();
+});
+
+if(pin)refresh();else showLogin('');
+}
+</script>
+</body>
+</html>

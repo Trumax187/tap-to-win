@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Competition Rules · Tap to Win</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, fair, easy to read on a phone; a rules sheet, not legalese
+   IDEA: the rules card pinned beside a competition
+   PICTURE: the key facts box at the top (prize, dates, how to enter)
+   COLOUR and TYPE: shop indigo and orange on white; Bungee title, Rubik text
+   LAYOUT: one readable column, numbered sections, back-to-game link */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140f33);--ink:light-dark(#1d1747,#f4f1ff);--mute:light-dark(#5f5a86,#b9b2e6);--or:light-dark(#e8600a,#ff8a33);--soft:light-dark(#fff1e6,#2b1d3f);--line:light-dark(#e3e0f0,#2f2870)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Rubik,system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px max(5vw,16px) 48px}
+.back{display:inline-block;margin-bottom:12px;color:var(--or);font-weight:600;text-decoration:none;min-height:44px;line-height:44px}
+h1{font:400 clamp(26px,7vw,38px)/1.1 Bungee,sans-serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 18px}
+.facts{background:var(--soft);border-radius:14px;padding:14px 16px;margin-bottom:22px}
+.facts dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}
+.facts dt{color:var(--mute);font-size:15px}.facts dd{margin:0;font-weight:600}
+h2{font-size:19px;margin:24px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+h2 span{color:var(--or);margin-right:6px}
+p,li{max-width:66ch}
+ul{padding-left:22px}
+.small{color:var(--mute);font-size:14px;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← Back to the game</a>
+  <h1>Competition rules</h1>
+  <p class="sub" id="sub"></p>
+  <div class="facts"><dl id="facts"></dl></div>
+  <div id="rules"></div>
+  <p class="small" id="updated"></p>
+</main>
+<script>
+{
+/* SETTINGS: fill these in for each campaign */
+const T={
+  promoter:'Mwezi Mart Limited',            // the shop's registered company name
+  shop:'Mwezi Mart',
+  contact:'0977 000 000',                  // shop's customer phone or WhatsApp
+  starts:'Monday 1 December 2026, 08:00',
+  ends:'Sunday 7 December 2026, 20:00',
+  qualify:'Spend K100 or more in one purchase at any participating branch',
+  winners:3,
+  prize:'K1,000 Mwezi Mart shopping voucher',
+  claimDays:14,
+  minAge:18,
+  tech:'NAZON',                            // who runs the game system
+  updated:'1 December 2026'
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+document.title=`Competition Rules · ${T.shop} Tap to Win`;
+$('#sub').textContent=`${T.shop} Tap to Win. Please read before you play.`;
+$('#facts').innerHTML=[
+  ['Prize',`${T.winners} × ${T.prize}`],['Opens',T.starts],['Closes',T.ends],['How to enter',`${T.qualify} and receive a card with a code`],['Winners','Highest scores on the leaderboard']
+].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+const R=[
+ ['Who runs it',`This competition is run by ${T.promoter} ("the Promoter"). The game and leaderboard are operated for the Promoter by ${T.tech}. By playing, you agree to these rules.`],
+ ['Who can enter',`<ul><li>Anyone aged ${T.minAge} or over who lives in Zambia.</li><li>Staff of ${T.shop} and ${T.tech}, and their immediate families, may play for fun but cannot win prizes.</li><li>One account per phone number. Each person may hold only one account.</li></ul>`],
+ ['How to enter',`<ul><li>${esc(T.qualify)} between the opening and closing times. The cashier will give you a card with a unique code.</li><li>Scan the QR code or type the code into the game, with your name and mobile number.</li><li>Each code works once. Extra codes keep your account active but do not add points.</li><li>Codes have no cash value and cannot be sold. Codes obtained without a real purchase are not valid.</li></ul>`],
+ ['How to win',`<ul><li>Tap to Win is a game of skill. Your score depends on speed and accuracy, not luck.</li><li>Play as many times as you like while the competition is open. Only your best score counts.</li><li>When the competition closes, the ${T.winners} players with the highest best scores win.</li><li>If two players have the same best score, the one who reached it first ranks higher.</li></ul>`],
+ ['Fair play',`<ul><li>Any attempt to cheat, including bots, scripts, changed scores, shared or fake accounts, or codes not received from a purchase, means disqualification.</li><li>The Promoter may check any score and may ask a winner to play a supervised round in a branch before receiving a prize.</li><li>Scores that the system rejects as impossible do not count.</li></ul>`],
+ ['Claiming your prize',`<ul><li>Winners see a claim code in the game after the competition closes, and may also be contacted on the phone number they gave.</li><li>Take your claim code and a valid ID (NRC, passport or driver's licence) to any ${esc(T.shop)} branch within ${T.claimDays} days of the closing date.</li><li>The name on your ID must match your game account, and you must show the phone number you registered.</li><li>Prizes cannot be exchanged for cash or transferred. Unclaimed prizes after ${T.claimDays} days are forfeited.</li></ul>`],
+ ['Your information',`We keep your name, phone number and game scores only to run this competition and contact winners. Your phone number is never shown on the leaderboard. We do not sell your information. Winners' first names may be shown on the leaderboard and in ${esc(T.shop)} announcements. To ask about or remove your information, contact ${esc(T.contact)}.`],
+ ['Changes and problems',`The Promoter may change, pause or end the competition if something outside its control affects it, such as a technical fault or fraud, and will announce any change in store or online. The Promoter is not responsible for lost connections, phone problems or data costs. The Promoter's decision on winners is final.`],
+ ['Questions',`Contact ${esc(T.shop)} on ${esc(T.contact)} or ask at any branch.`]
+];
+$('#rules').innerHTML=R.map(([h,b],i)=>`<h2><span>${i+1}.</span>${esc(h)}</h2>${b.startsWith('<ul>')?b:`<p>${b}</p>`}`).join('');
+$('#updated').textContent=`Last updated ${T.updated}.`;
+}
+</script>
+</body>
+</html>
