@@ -66,6 +66,10 @@ form.col{flex-direction:column}
 .err{color:var(--red);font-weight:600}
 .pass{background:var(--panel);border-radius:12px;padding:10px;border:2px dashed var(--gold)}
 .pass b{color:var(--gold)}
+.win{background:var(--gold);color:#2a1300;border-radius:14px;padding:12px;margin:8px 0 12px;text-align:center}
+.win h3{font:400 22px/1.1 Bungee,sans-serif;margin:0 0 4px}
+.win .code{display:inline-block;font:400 clamp(24px,8vw,32px) Bungee,sans-serif;background:#2a1300;color:var(--gold);border-radius:10px;padding:4px 12px;margin:6px 0;letter-spacing:.04em;user-select:all}
+.win p{margin:4px 0;color:#2a1300;font-size:15px}
 input{flex:1;font:16px Rubik,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--panel);background:#0f0b28;color:var(--ink);min-height:48px}
 input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
 button,.btn{font:400 18px Bungee,sans-serif;background:var(--or);color:#2a1300;border:0;border-radius:14px;padding:12px 22px;min-height:48px;box-shadow:0 5px 0 #a3470a;cursor:pointer;text-decoration:none;display:inline-block}
@@ -102,6 +106,7 @@ footer{text-align:center;font-size:13px;color:var(--mute);margin-top:6px}
   <div class="over" id="start">
     <div class="card">
       <h2>Tap to Win!</h2>
+      <div class="win" id="win" hidden></div>
       <p>Tap the targets before they shrink away. Hit the centre and keep your streak for big points.</p>
       <div class="legend">
         <div><span class="t norm"></span>Orange target: 10, 25 or 50 for a bullseye</div>
@@ -264,12 +269,21 @@ function showGate(){
     $('#passInfo').innerHTML=`Playing as <b>${esc(me.name)}</b><br>Your pass ends in ${days} day${days>1?'s':''}`;
   }else if(me){showErr(MESSAGES.pass_expired)}
 }
+function showWin(c){
+  const w=$('#win');
+  if(!c){w.hidden=true;return}
+  w.innerHTML=c.claimed
+    ?`<h3>Prize collected ✓</h3><p>You finished #${esc(c.place)} and collected your ${esc(c.prize)}. Congratulations!</p>`
+    :`<h3>You won #${esc(c.place)}!</h3><p>Your prize: <b>${esc(c.prize)}</b></p><span class="code">${esc(c.code)}</span><p>Show this code and your ID at <b>any ${esc(CONFIG.shopName)} branch</b> to collect. Take a screenshot to keep it safe.</p>`;
+  w.hidden=false;
+}
 async function refresh(){
   if(!me){showGate();return}
   try{
     const s=await api.status(me.token);
     me.name=s.name;me.access_until=s.access_until;save('tapPlayer',me);
     if(s.best!=null)ui.best.textContent=s.best;
+    showWin(s.claim);
   }catch(e){
     if(e.message==='invalid_token'){me=null;save('tapPlayer',null)}
   }
