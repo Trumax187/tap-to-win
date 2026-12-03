@@ -159,8 +159,8 @@ const CONFIG={
   passDays:7,
   footer:'Built by NAZON',
   shareUrl:'',            // leave empty to share this page's own address
-  supabaseUrl:'',         // e.g. 'https://abcd1234.supabase.co'
-  supabaseKey:''          // the project's "anon public" key
+  supabaseUrl:'https://ufgbalbawzvbpmzhsddx.supabase.co',
+  supabaseKey:'sb_publishable_vtuCADW7iQ0JTWheExOZKA_S4nXo9Kf' // publishable key: safe in the page
 };
 /* ===================================================================== */
 
@@ -200,7 +200,7 @@ async function rpc(fn,args){
   let r;
   try{
     r=await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/${fn}`,{method:'POST',
-      headers:{'Content-Type':'application/json',apikey:CONFIG.supabaseKey,Authorization:'Bearer '+CONFIG.supabaseKey},
+      headers:Object.assign({'Content-Type':'application/json',apikey:CONFIG.supabaseKey},CONFIG.supabaseKey.startsWith('eyJ')?{Authorization:'Bearer '+CONFIG.supabaseKey}:{}),
       body:JSON.stringify(args)});
   }catch(e){throw new Error('network')}
   const data=await r.json().catch(()=>null);
