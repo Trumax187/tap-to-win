@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mwezi Mart Tap to Win</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly local promo, loud and fun, a shop's weekly competition
+   IDEA: a supermarket promo flyer that turned into a game booth
+   PICTURE: the arena with branded orange targets and a golden moon bonus
+   COLOUR and TYPE: night indigo, Mwezi orange, moon gold; Bungee + Rubik
+   LAYOUT: brand row, prize banner, HUD, arena; code entry, online leaderboard */
+:root{color-scheme:light dark;--bg:light-dark(#1d1747,#140f33);--panel:light-dark(#2b2366,#231c55);--ink:#fbf7ff;--or:#ff7a1a;--gold:#ffd54a;--mute:#bdb4ec;--red:#ff4d5e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+.wrap{max-width:900px;width:100%;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+header svg{width:44px;height:44px;flex:none}
+.brand b{display:block;font:400 clamp(20px,5.5vw,30px)/1 Bungee,sans-serif;color:var(--gold)}
+.brand span{font-size:13px;color:var(--mute)}
+.promo{background:var(--or);color:#2a1300;border-radius:14px;padding:8px 12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:14px;line-height:1.3}
+.promo strong{font:400 15px Bungee,sans-serif;display:block}
+.promo .k{font:400 clamp(18px,5.2vw,28px) Bungee,sans-serif;white-space:nowrap;flex:none}
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.hud div{background:var(--panel);border-radius:12px;padding:5px 6px;text-align:center}
+.hud b{display:block;font:400 clamp(17px,5vw,24px)/1.1 Bungee,sans-serif;white-space:nowrap}
+.hud span{font-size:13px;color:var(--mute)}
+#time b.low{color:var(--red)}
+#arena{position:relative;flex:1;border-radius:20px;overflow:hidden;touch-action:none;user-select:none;
+ background:radial-gradient(90% 60% at 80% 0%,#4a3aa8 0%,transparent 60%),radial-gradient(120% 90% at 50% 100%,#120d2e,#221a58);box-shadow:inset 0 0 0 5px var(--or)}
+#arena .stars{position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff 50%,transparent),radial-gradient(1px 1px at 40% 70%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 85% 60%,#fff 50%,transparent),radial-gradient(1px 1px at 10% 85%,#fff 50%,transparent)}
+.t{position:absolute;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+ background:radial-gradient(circle,var(--c1) 0 18%,var(--c2) 18% 21%,var(--c1b) 21% 46%,var(--c2) 46% 50%,var(--c3) 50% 76%,var(--c2) 76% 80%,var(--c4) 80% 100%);
+ box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.t.norm{--c1:var(--or);--c1b:#fff;--c2:#2a1300;--c3:var(--or);--c4:#fff}
+.t.gold{--c1:#fff8d6;--c1b:var(--gold);--c2:#a87a00;--c3:#ffe98f;--c4:var(--gold);box-shadow:0 0 26px var(--gold),0 6px 0 rgba(0,0,0,.35)}
+.t.gold::after{content:"";position:absolute;inset:22%;border-radius:50%;box-shadow:inset -.35em .2em 0 0 #a87a00}
+.t.bad{--c1:#111;--c1b:#333;--c2:#000;--c3:#222;--c4:#4a4a4a}
+.t.bad::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:var(--red);font:400 1.1em Bungee}
+.pop{position:absolute;transform:translate(-50%,-50%);font:400 22px Bungee,sans-serif;pointer-events:none;animation:up .8s ease-out forwards;text-shadow:0 2px 0 #000}
+@keyframes up{to{transform:translate(-50%,-150%);opacity:0}}
+.ring{position:absolute;border:3px solid var(--gold);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;animation:ring .4s ease-out forwards}
+@keyframes ring{from{width:10px;height:10px;opacity:1}to{width:90px;height:90px;opacity:0}}
+#arena.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.over{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:rgba(14,10,36,.88);text-align:center;z-index:5;overflow-y:auto}
+.over[hidden]{display:none}
+.card{max-width:380px;width:100%}
+.card h2{font:400 clamp(26px,8vw,40px)/1.05 Bungee,sans-serif;margin:0 0 6px;color:var(--gold)}
+.card p{margin:6px 0;color:#e4defa}
+.legend{display:grid;gap:8px;margin:12px 0;text-align:left}
+.legend div{display:flex;align-items:center;gap:10px;font-size:15px}
+.legend .t{position:relative;transform:none;width:32px;height:32px;flex:none;box-shadow:none}
+.mini{font-size:13px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.stats div{background:var(--panel);border-radius:12px;padding:6px}
+.stats b{display:block;font:400 20px Bungee}
+.stats span{font-size:13px;color:var(--mute)}
+form{display:flex;gap:6px;margin:8px 0}form[hidden]{display:none}
+form.col{flex-direction:column}
+.err{color:var(--red);font-weight:600}
+.pass{background:var(--panel);border-radius:12px;padding:10px;border:2px dashed var(--gold)}
+.pass b{color:var(--gold)}
+input{flex:1;font:16px Rubik,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--panel);background:#0f0b28;color:var(--ink);min-height:48px}
+input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button,.btn{font:400 18px Bungee,sans-serif;background:var(--or);color:#2a1300;border:0;border-radius:14px;padding:12px 22px;min-height:48px;box-shadow:0 5px 0 #a3470a;cursor:pointer;text-decoration:none;display:inline-block}
+button:active,.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #a3470a}
+button:focus-visible,.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn.wa{background:#25d366;color:#05351a;box-shadow:0 5px 0 #138a40;font-size:15px}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+ol{list-style:none;padding:0;margin:10px 0;text-align:left}
+ol li{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:var(--panel);margin-bottom:5px}
+ol li.me{outline:2px solid var(--gold)}
+ol li b{font-family:Bungee,sans-serif;font-weight:400}
+ol li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prize{color:var(--gold);font-size:13px;margin-left:6px}
+footer{text-align:center;font-size:13px;color:var(--mute);margin-top:6px}
+@media(prefers-reduced-motion:reduce){#arena.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#ff7a1a"/><circle cx="22" cy="22" r="13" fill="#ffd54a"/><circle cx="28" cy="17" r="11" fill="#ff7a1a"/></svg>
+    <div class="brand"><b id="shopName"></b><span id="tagline"></span></div>
+  </header>
+  <div class="promo"><div><strong id="promoHead"></strong><span id="promoText"></span></div><div class="k" id="prize"></div></div>
+  <div class="hud">
+    <div id="score"><b>0</b><span>Score</span></div>
+    <div id="time"><b>30</b><span>Seconds</span></div>
+    <div id="combo"><b>x1</b><span>Combo</span></div>
+    <div id="best"><b>0</b><span>Your best</span></div>
+  </div>
+</div>
+<div id="arena" class="wrap">
+  <div class="stars"></div>
+  <div class="over" id="start">
+    <div class="card">
+      <h2>Tap to Win!</h2>
+      <p>Tap the targets before they shrink away. Hit the centre and keep your streak for big points.</p>
+      <div class="legend">
+        <div><span class="t norm"></span>Orange target: 10, 25 or 50 for a bullseye</div>
+        <div><span class="t gold"></span>Golden Moon: 100 points and +3 seconds</div>
+        <div><span class="t bad"></span>Black target: avoid! −2 seconds, streak lost</div>
+      </div>
+      <p class="mini" id="loading">Loading…</p>
+      <div id="lock" hidden>
+        <p><b>Got a receipt code?</b> <span id="lockText"></span></p>
+        <form id="codeForm" class="col">
+          <input id="pname" maxlength="18" placeholder="Your name" autocomplete="nickname" required>
+          <input id="pphone" type="tel" inputmode="tel" maxlength="16" placeholder="Phone, e.g. 0977 123 456" autocomplete="tel" required>
+          <input id="pcode" maxlength="9" placeholder="Receipt code" autocapitalize="characters" required>
+          <button id="unlockBtn">Unlock</button>
+        </form>
+        <p class="mini">Your phone number is only used to contact winners. It never shows on the leaderboard.</p>
+        <p class="mini" id="demoHint" hidden></p>
+      </div>
+      <div id="ready" hidden>
+        <p class="pass" id="passInfo"></p>
+        <button id="go">Play</button>
+        <p class="mini">Play as often as you like until your code expires. Only your best score counts.</p>
+      </div>
+      <p class="err" id="err" hidden></p>
+    </div>
+  </div>
+  <div class="over" id="end" hidden>
+    <div class="card">
+      <h2 id="endTitle">Time!</h2>
+      <div class="stats" id="stats"></div>
+      <p class="mini" id="endInfo"></p>
+      <button id="retry" hidden>Retry saving</button>
+      <ol id="board"></ol>
+      <div class="row">
+        <button id="again">Play again</button>
+        <a class="btn wa" id="share" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</div>
+<footer class="wrap" id="foot"></footer>
+<script>
+{
+/* =====================================================================
+   SETTINGS: change these for each shop
+   Leave supabaseUrl empty to run in demo mode (no internet needed).
+   ===================================================================== */
+const CONFIG={
+  shopName:'Mwezi Mart',
+  tagline:'Tap to Win Week · Lusaka',
+  promoHead:'Spend K100, get a code',
+  promoText:'Top 3 scores win vouchers. Ends Sunday 8pm.',
+  prize:'K1,000',
+  codeExample:'MZ-7K3QPD',
+  passDays:7,
+  footer:'Built by NAZON',
+  shareUrl:'',            // leave empty to share this page's own address
+  supabaseUrl:'',         // e.g. 'https://abcd1234.supabase.co'
+  supabaseKey:''          // the project's "anon public" key
+};
+/* ===================================================================== */
+
+const LIVE=!!(CONFIG.supabaseUrl&&CONFIG.supabaseKey);
+const A=document.getElementById('arena'),$=s=>document.querySelector(s);
+const ui={score:$('#score b'),time:$('#time b'),combo:$('#combo b'),best:$('#best b')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DAY=864e5;
+
+// Fill the shop's text
+$('#shopName').textContent=CONFIG.shopName;$('#tagline').textContent=CONFIG.tagline;
+$('#promoHead').textContent=CONFIG.promoHead;$('#promoText').textContent=CONFIG.promoText;
+$('#prize').textContent=CONFIG.prize;
+$('#lockText').textContent=`Your receipt code unlocks ${CONFIG.passDays} days of play.`;
+$('#pcode').placeholder='Receipt code, e.g. '+CONFIG.codeExample;
+$('#foot').textContent=(LIVE?'':'Demo for a fictional store · ')+CONFIG.footer;
+document.title=CONFIG.shopName+' Tap to Win';
+
+const MESSAGES={
+  invalid_code:"That code isn't valid. Check your receipt.",
+  code_used:'That code has already been used.',
+  contest_closed:'This competition has ended. Watch out for the next one!',
+  bad_phone:'Enter a Zambian mobile number, e.g. 0977 123 456.',
+  bad_name:'Please enter your name.',
+  pass_expired:`Your ${CONFIG.passDays} days are up. Shop again for a new code!`,
+  too_fast:'Too quick! Wait a few seconds between games.',
+  score_rejected:"That score couldn't be accepted.",
+  invalid_token:'Please enter your receipt code again.',
+  network:'No connection. Check your data and try again.'
+};
+const msgFor=e=>MESSAGES[e&&e.message]||MESSAGES.network;
+
+/* ---------- Online backend (Supabase) ---------- */
+async function rpc(fn,args){
+  let r;
+  try{
+    r=await fetch(`${CONFIG.supabaseUrl}/rest/v1/rpc/${fn}`,{method:'POST',
+      headers:{'Content-Type':'application/json',apikey:CONFIG.supabaseKey,Authorization:'Bearer '+CONFIG.supabaseKey},
+      body:JSON.stringify(args)});
+  }catch(e){throw new Error('network')}
+  const data=await r.json().catch(()=>null);
+  if(!r.ok){const m=(data&&data.message)||'network';throw new Error(m in MESSAGES?m:'network')}
+  return data;
+}
+const online={
+  redeem:(code,name,phone)=>rpc('redeem_code',{p_code:code,p_name:name,p_phone:phone}),
+  status:token=>rpc('player_status',{p_token:token}),
+  submit:(token,score,shots,hits)=>rpc('submit_score',{p_token:token,p_score:score,p_shots:shots,p_hits:hits}),
+  board:limit=>rpc('leaderboard',{p_limit:limit})
+};
+
+/* ---------- Demo backend (this phone only) ---------- */
+const DEMO_CODES=['MZ-4821','MZ-7350','MZ-1196'];
+const SAMPLE=[{name:'Chanda M.',best:4380},{name:'Mutale K.',best:3960},{name:'Bwalya',best:3420},{name:'Natasha P.',best:2790},{name:'Joseph Z.',best:2150}];
+const dget=()=>load('tapDemo',{players:{},board:SAMPLE});
+const normPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('260')&&d.length===12)d='0'+d.slice(3);if(d.length===9)d='0'+d;return d};
+const sorted=b=>[...b].sort((a,c)=>c.best-a.best);
+const demo={
+  async redeem(code,name,phone){
+    const db=dget(),ph=normPhone(phone);code=code.trim().toUpperCase();
+    if(!name.trim())throw new Error('bad_name');
+    if(!/^0[79]\d{8}$/.test(ph))throw new Error('bad_phone');
+    if(!DEMO_CODES.includes(code))throw new Error('invalid_code');
+    const p=db.players[ph]||{token:'demo-'+ph};
+    p.name=name.trim().slice(0,18);p.access_until=new Date(Math.max(Date.now(),+new Date(p.access_until||0))+CONFIG.passDays*DAY).toISOString();
+    db.players[ph]=p;save('tapDemo',db);return{token:p.token,name:p.name,access_until:p.access_until};
+  },
+  async status(token){
+    const db=dget(),p=Object.values(db.players).find(x=>x.token===token);
+    if(!p)throw new Error('invalid_token');
+    const me=db.board.find(r=>r.name===p.name&&r.mine);
+    return{name:p.name,access_until:p.access_until,best:me?me.best:null,rank:me?sorted(db.board).indexOf(me)+1:null};
+  },
+  async submit(token,score){
+    const db=dget(),p=Object.values(db.players).find(x=>x.token===token);
+    if(!p)throw new Error('invalid_token');
+    if(new Date(p.access_until)<new Date())throw new Error('pass_expired');
+    let me=db.board.find(r=>r.name===p.name&&r.mine),improved=false;
+    if(!me&&score<=0)return{best:0,rank:db.board.length+1,improved:false};
+    if(!me){me={name:p.name,best:score,mine:true};db.board.push(me);improved=true}
+    else if(score>me.best){me.best=score;improved=true}
+    save('tapDemo',db);
+    return{best:me.best,rank:sorted(db.board).findIndex(r=>r===me)+1,improved};
+  },
+  async board(limit){return sorted(dget().board).slice(0,limit).map((r,i)=>({rank:i+1,name:r.name,best:r.best}))}
+};
+const api=LIVE?online:demo;
+
+/* ---------- Player pass ---------- */
+let me=load('tapPlayer',null); // {token,name,access_until}
+function showErr(m){const e=$('#err');e.textContent=m||'';e.hidden=!m}
+function showGate(){
+  $('#loading').hidden=true;
+  const ok=me&&new Date(me.access_until)>new Date();
+  $('#lock').hidden=!!ok;$('#ready').hidden=!ok;
+  $('#demoHint').hidden=LIVE;$('#demoHint').textContent='Demo codes to try: '+DEMO_CODES.join(', ');
+  if(ok){
+    const days=Math.ceil((new Date(me.access_until)-Date.now())/DAY);
+    $('#passInfo').innerHTML=`Playing as <b>${esc(me.name)}</b><br>Your pass ends in ${days} day${days>1?'s':''}`;
+  }else if(me){showErr(MESSAGES.pass_expired)}
+}
+async function refresh(){
+  if(!me){showGate();return}
+  try{
+    const s=await api.status(me.token);
+    me.name=s.name;me.access_until=s.access_until;save('tapPlayer',me);
+    if(s.best!=null)ui.best.textContent=s.best;
+  }catch(e){
+    if(e.message==='invalid_token'){me=null;save('tapPlayer',null)}
+  }
+  showGate();
+}
+$('#codeForm').addEventListener('submit',async e=>{
+  e.preventDefault();showErr('');
+  const btn=$('#unlockBtn');btn.disabled=true;btn.textContent='Checking…';
+  try{
+    const r=await api.redeem($('#pcode').value,$('#pname').value,$('#pphone').value);
+    me={token:r.token,name:r.name,access_until:r.access_until};save('tapPlayer',me);
+    $('#pcode').value='';beep(880,.15,'triangle');await refresh();
+  }catch(err){showErr(msgFor(err));beep(140,.12,'sine')}
+  btn.disabled=false;btn.textContent='Unlock';
+});
+
+/* ---------- Game ---------- */
+let S,targets=[],last=0,spawnIn=0,raf=0,ac=null,pending=null;
+function beep(f,d=.08,type='square',v=.06){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);
+    o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}
+}
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function start(){
+  targets.forEach(t=>t.el.remove());targets=[];
+  S={score:0,time:30,combo:0,mult:1,shots:0,hits:0,elapsed:0};
+  $('#start').hidden=true;$('#end').hidden=true;showErr('');
+  spawnIn=0;last=performance.now();hud();beep(660,.12);
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function hud(){
+  ui.score.textContent=S.score;
+  ui.time.textContent=Math.ceil(Math.max(0,S.time));
+  ui.time.classList.toggle('low',S.time<=5);
+  ui.combo.textContent='x'+S.mult;
+}
+function spawn(){
+  const w=A.clientWidth,h=A.clientHeight,lvl=Math.min(1,S.elapsed/40);
+  const size=Math.max(56,Math.min(w,h)*(.26-.1*lvl)),r=Math.random();
+  const kind=r<.08?'gold':r<.2+.08*lvl?'bad':'norm';
+  const life=(kind==='gold'?1.1:1.9-.8*lvl)*1000,m=size/2+10;
+  let x,y,tries=0;
+  do{x=m+Math.random()*(w-2*m);y=m+Math.random()*(h-2*m);tries++}
+  while(tries<12&&targets.some(t=>Math.hypot(t.x-x,t.y-y)<(t.size+size)/2));
+  const el=document.createElement('div');el.className='t '+kind;A.appendChild(el);
+  targets.push({el,x,y,size,kind,life,age:0,cur:0});
+}
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  S.time-=dt;S.elapsed+=dt;spawnIn-=dt;
+  const lvl=Math.min(1,S.elapsed/40);
+  if(spawnIn<=0){spawn();spawnIn=.75-.4*lvl+Math.random()*.25;if(lvl>.5&&Math.random()<.3)spawn()}
+  for(let i=targets.length-1;i>=0;i--){
+    const t=targets[i];t.age+=dt*1000;
+    const k=t.age/t.life,grow=Math.min(1,t.age/120);
+    t.cur=t.size*grow*(1-.75*Math.max(0,k));
+    Object.assign(t.el.style,{left:t.x+'px',top:t.y+'px',width:t.cur+'px',height:t.cur+'px',fontSize:t.cur*.5+'px',opacity:k>.85?(1-k)/.15:1});
+    if(k>=1){t.el.remove();targets.splice(i,1);if(t.kind!=='bad')breakCombo()}
+  }
+  hud();
+  if(S.time<=0||S.elapsed>=60)return end(); // rounds never last more than 60 seconds
+  raf=requestAnimationFrame(loop);
+}
+function breakCombo(){S.combo=0;S.mult=1}
+function pop(x,y,txt,col){const p=document.createElement('div');p.className='pop';p.textContent=txt;p.style.cssText=`left:${x}px;top:${y}px;color:${col}`;A.appendChild(p);setTimeout(()=>p.remove(),800)}
+function ringFx(x,y){const r=document.createElement('div');r.className='ring';r.style.cssText=`left:${x}px;top:${y}px`;A.appendChild(r);setTimeout(()=>r.remove(),400)}
+A.addEventListener('pointerdown',e=>{
+  if(!S||S.time<=0||!$('#start').hidden)return;
+  const b=A.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+  S.shots++;
+  let hit=null,d=0;
+  for(let i=targets.length-1;i>=0;i--){const t=targets[i];d=Math.hypot(x-t.x,y-t.y);if(d<=t.cur/2+6){hit=t;break}}
+  if(!hit){breakCombo();pop(x,y,'miss','#bdb4ec');beep(140,.08,'sine');return}
+  targets.splice(targets.indexOf(hit),1);hit.el.remove();
+  if(hit.kind==='bad'){
+    S.time-=2;breakCombo();pop(x,y,'−2s','#ff4d5e');beep(90,.25,'sawtooth',.08);vib(120);
+    A.classList.remove('shake');void A.offsetWidth;A.classList.add('shake');return;
+  }
+  S.hits++;S.combo++;S.mult=Math.min(5,1+Math.floor(S.combo/5));
+  let pts,col='#fff',bull=false;
+  if(hit.kind==='gold'){pts=100;S.time+=3;col='#ffd54a';beep(1200,.15,'triangle');pop(x,y-24,'+3s','#ffd54a')}
+  else{const rr=d/(hit.cur/2);
+    if(rr<=.21){pts=50;bull=true;col='#ffd54a';beep(1040,.1)}
+    else if(rr<=.5){pts=25;beep(780,.08)}
+    else{pts=10;beep(560,.06)}}
+  pts*=S.mult;S.score+=pts;
+  pop(x,y,(bull?'BULL +':'+')+pts,col);ringFx(hit.x,hit.y);vib(15);hud();
+});
+
+/* ---------- End of round ---------- */
+async function renderBoard(){
+  try{
+    const rows=await api.board(5);
+    $('#board').innerHTML=rows.map(r=>`<li class="${me&&r.name===me.name&&+ui.best.textContent===r.best?'me':''}"><span class="n">${r.rank}. ${esc(r.name)}${r.rank<=3?`<span class="prize">${esc(CONFIG.prize)}</span>`:''}</span><b>${esc(r.best)}</b></li>`).join('')||'<li><span class="n">No scores yet. Be the first!</span></li>';
+  }catch(e){$('#board').innerHTML=`<li><span class="n">${esc(msgFor(e))}</span></li>`}
+}
+async function saveScore(){
+  $('#retry').hidden=true;$('#endInfo').textContent='Saving your score…';
+  try{
+    const r=await api.submit(me.token,pending.score,pending.shots,pending.hits);
+    pending=null;ui.best.textContent=r.best;
+    $('#endTitle').textContent=r.rank<=3?`You're #${r.rank}!`:'Time!';
+    $('#rank').textContent='#'+r.rank;
+    $('#endInfo').textContent=r.improved?'New best saved to the leaderboard!':`Your best is still ${r.best}. Keep trying!`;
+  }catch(e){
+    $('#endInfo').textContent=msgFor(e);$('#rank').textContent='–';
+    if(e.message==='network')$('#retry').hidden=false;
+    if(e.message==='invalid_token'){me=null;save('tapPlayer',null)}
+    pending=e.message==='network'?pending:null;
+  }
+  renderBoard();
+}
+function end(){
+  cancelAnimationFrame(raf);targets.forEach(t=>t.el.remove());targets=[];
+  S.time=0;hud();
+  const acc=S.shots?Math.round(S.hits/S.shots*100):0;
+  $('#endTitle').textContent='Time!';
+  $('#stats').innerHTML=[[S.score,'Score'],[acc+'%','Accuracy'],['…','Rank']].map(([v,l],i)=>`<div><b${i===2?' id="rank"':''}>${v}</b><span>${l}</span></div>`).join('');
+  const url=CONFIG.shareUrl||location.href.split('#')[0];
+  const msg=`I scored ${S.score} on ${CONFIG.shopName} Tap to Win! ${CONFIG.promoHead}, and the top 3 win ${CONFIG.prize} vouchers. Can you beat me? ${url}`;
+  $('#share').href='https://wa.me/?text='+encodeURIComponent(msg);
+  $('#end').hidden=false;beep(330,.3,'triangle');
+  pending={score:S.score,shots:S.shots,hits:S.hits};
+  saveScore();
+}
+$('#retry').addEventListener('click',()=>{if(pending)saveScore()});
+$('#go').addEventListener('click',()=>{if(me&&new Date(me.access_until)>new Date())start();else showGate()});
+$('#again').addEventListener('click',()=>{
+  if(me&&new Date(me.access_until)>new Date())return start();
+  $('#end').hidden=true;$('#start').hidden=false;showGate();
+});
+refresh();
+}
+</script>
+</body>
+</html>
