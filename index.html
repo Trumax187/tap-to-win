@@ -160,8 +160,8 @@ const CONFIG={
   shopName:'Mwezi Mart',
   tagline:'Tap to Win Week · Lusaka',
   promoHead:'Spend K100, get a code',
-  promoText:'Top 3 scores win vouchers. Ends Sunday 8pm.',
-  prize:'K1,000',
+  promoText:'2nd wins K500, 3rd wins K250. Ends Sunday 8pm.',
+  prizes:['K1,000','K500','K250'],   // 1st, 2nd, 3rd: the banner shows 1st
   codeExample:'MZ-7K3QPD',
   passDays:7,
   footer:'Built by NAZON',
@@ -182,7 +182,7 @@ const DAY=864e5;
 // Fill the shop's text
 $('#shopName').textContent=CONFIG.shopName;$('#tagline').textContent=CONFIG.tagline;
 $('#promoHead').textContent=CONFIG.promoHead;$('#promoText').textContent=CONFIG.promoText;
-$('#prize').textContent=CONFIG.prize;
+$('#prize').textContent=CONFIG.prizes[0];
 $('#lockText').textContent='The code on your card unlocks the game until the competition ends.';
 $('#pcode').placeholder='Receipt code, e.g. '+CONFIG.codeExample;
 $('#foot').innerHTML=esc((LIVE?'':'Demo for a fictional store · ')+CONFIG.footer)+' · <a href="terms.html" style="color:inherit">Rules</a>';
@@ -411,7 +411,7 @@ A.addEventListener('pointerdown',e=>{
 async function renderBoard(){
   try{
     const rows=await api.board(5);
-    $('#board').innerHTML=rows.map(r=>`<li class="${me&&r.name===me.name&&+ui.best.textContent===r.best?'me':''}"><span class="n">${r.rank}. ${esc(r.name)}${r.rank<=3?`<span class="prize">${esc(CONFIG.prize)}</span>`:''}</span><b>${esc(r.best)}</b></li>`).join('')||'<li><span class="n">No scores yet. Be the first!</span></li>';
+    $('#board').innerHTML=rows.map(r=>`<li class="${me&&r.name===me.name&&+ui.best.textContent===r.best?'me':''}"><span class="n">${r.rank}. ${esc(r.name)}${CONFIG.prizes[r.rank-1]?`<span class="prize">${esc(CONFIG.prizes[r.rank-1])}</span>`:''}</span><b>${esc(r.best)}</b></li>`).join('')||'<li><span class="n">No scores yet. Be the first!</span></li>';
   }catch(e){$('#board').innerHTML=`<li><span class="n">${esc(msgFor(e))}</span></li>`}
 }
 async function saveScore(){
@@ -437,7 +437,7 @@ function end(){
   $('#endTitle').textContent='Time!';
   $('#stats').innerHTML=[[S.score,'Score'],[acc+'%','Accuracy'],['…','Rank']].map(([v,l],i)=>`<div><b${i===2?' id="rank"':''}>${v}</b><span>${l}</span></div>`).join('');
   const url=CONFIG.shareUrl||location.href.split('#')[0];
-  const msg=`I scored ${S.score} on ${CONFIG.shopName} Tap to Win! ${CONFIG.promoHead}, and the top 3 win ${CONFIG.prize} vouchers. Can you beat me? ${url}`;
+  const msg=`I scored ${S.score} on ${CONFIG.shopName} Tap to Win! ${CONFIG.promoHead}, and 1st prize is a ${CONFIG.prizes[0]} voucher. Can you beat me? ${url}`;
   $('#share').href='https://wa.me/?text='+encodeURIComponent(msg);
   $('#end').hidden=false;beep(330,.3,'triangle');
   pending={score:S.score,shots:S.shots,hits:S.hits};

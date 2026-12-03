@@ -82,7 +82,7 @@ button:active{transform:translateY(2px);box-shadow:0 2px 0 #a3470a}
   </div>
   <div class="grid">
     <div><label for="sShop">Shop name</label><input id="sShop"></div>
-    <div><label for="sPrize">Prize</label><input id="sPrize"></div>
+    <div><label for="sPrize">Prizes (1st, 2nd, 3rd)</label><input id="sPrize"></div>
     <div><label for="sSpend">How to get a card</label><input id="sSpend"></div>
     <div><label for="sValid">Valid until</label><input id="sValid"></div>
     <div style="grid-column:1/-1"><label for="sUrl">Game link</label><input id="sUrl" inputmode="url"></div>
@@ -108,7 +108,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 </script>
 <script>
 {
-const DEFAULTS={shop:'Mwezi Mart',prize:'K1,000',spend:'Spend K100, get a card',valid:'Sunday 8pm',url:'https://trumax187.github.io/tap-to-win/'};
+const DEFAULTS={shop:'Mwezi Mart',prize:'K1,000, K500 and K250',spend:'Spend K100, get a card',valid:'Sunday 8pm',url:'https://trumax187.github.io/tap-to-win/'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
@@ -138,7 +138,7 @@ function card(code){
     <div class="band">${esc(st.shop)}<small>Tap to Win</small></div>
     <div class="txt">
       <div class="t1">Scan &amp; play!</div>
-      <div class="t2">Top 3 scores win <b>${esc(st.prize)}</b> vouchers. Play as often as you like until the end.</div>
+      <div class="t2">Top 3 win <b>${esc(st.prize)}</b> vouchers. Play as often as you like until the end.</div>
       <div class="code">${esc(code)}</div>
       <div class="t3">Valid until ${esc(st.valid)} · one use · keep this card</div>
     </div>

@@ -50,7 +50,7 @@ const T={
   ends:'Sunday 7 December 2026, 20:00',
   qualify:'Spend K100 or more in one purchase at any participating branch',
   winners:3,
-  prize:'K1,000 Mwezi Mart shopping voucher',
+  prizes:['K1,000','K500','K250'],          // 1st, 2nd, 3rd: Mwezi Mart shopping vouchers
   claimDays:14,
   minAge:18,
   tech:'NAZON',                            // who runs the game system
@@ -61,13 +61,13 @@ const $=s=>document.querySelector(s);
 document.title=`Competition Rules · ${T.shop} Tap to Win`;
 $('#sub').textContent=`${T.shop} Tap to Win. Please read before you play.`;
 $('#facts').innerHTML=[
-  ['Prize',`${T.winners} × ${T.prize}`],['Opens',T.starts],['Closes',T.ends],['How to enter',`${T.qualify} and receive a card with a code`],['Winners','Highest scores on the leaderboard']
+  ['Prizes',T.prizes.map((p,i)=>`${['1st','2nd','3rd'][i]||(i+1)+'th'}: ${p}`).join(' · ')+` ${T.shop} vouchers`],['Opens',T.starts],['Closes',T.ends],['How to enter',`${T.qualify} and receive a card with a code`],['Winners','Highest scores on the leaderboard']
 ].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
 const R=[
  ['Who runs it',`This competition is run by ${T.promoter} ("the Promoter"). The game and leaderboard are operated for the Promoter by ${T.tech}. By playing, you agree to these rules.`],
  ['Who can enter',`<ul><li>Anyone aged ${T.minAge} or over who lives in Zambia.</li><li>Staff of ${T.shop} and ${T.tech}, and their immediate families, may play for fun but cannot win prizes.</li><li>One account per phone number. Each person may hold only one account.</li></ul>`],
  ['How to enter',`<ul><li>${esc(T.qualify)} between the opening and closing times. The cashier will give you a card with a unique code.</li><li>Scan the QR code or type the code into the game, with your name and mobile number.</li><li>Each code works once. Extra codes keep your account active but do not add points.</li><li>Codes have no cash value and cannot be sold. Codes obtained without a real purchase are not valid.</li></ul>`],
- ['How to win',`<ul><li>Tap to Win is a game of skill. Your score depends on speed and accuracy, not luck.</li><li>Play as many times as you like while the competition is open. Only your best score counts.</li><li>When the competition closes, the ${T.winners} players with the highest best scores win.</li><li>If two players have the same best score, the one who reached it first ranks higher.</li></ul>`],
+ ['How to win',`<ul><li>Tap to Win is a game of skill. Your score depends on speed and accuracy, not luck.</li><li>Play as many times as you like while the competition is open. Only your best score counts.</li><li>When the competition closes, the ${T.winners} players with the highest best scores win, in order: ${T.prizes.map((p,i)=>`${['1st','2nd','3rd'][i]||(i+1)+'th'} place ${p}`).join(', ')}.</li><li>If two players have the same best score, the one who reached it first ranks higher.</li></ul>`],
  ['Fair play',`<ul><li>Any attempt to cheat, including bots, scripts, changed scores, shared or fake accounts, or codes not received from a purchase, means disqualification.</li><li>The Promoter may check any score and may ask a winner to play a supervised round in a branch before receiving a prize.</li><li>Scores that the system rejects as impossible do not count.</li></ul>`],
  ['Claiming your prize',`<ul><li>Winners see a claim code in the game after the competition closes, and may also be contacted on the phone number they gave.</li><li>Take your claim code and a valid ID (NRC, passport or driver's licence) to any ${esc(T.shop)} branch within ${T.claimDays} days of the closing date.</li><li>The name on your ID must match your game account, and you must show the phone number you registered.</li><li>Prizes cannot be exchanged for cash or transferred. Unclaimed prizes after ${T.claimDays} days are forfeited.</li></ul>`],
  ['Your information',`We keep your name, phone number and game scores only to run this competition and contact winners. Your phone number is never shown on the leaderboard. We do not sell your information. Winners' first names may be shown on the leaderboard and in ${esc(T.shop)} announcements. To ask about or remove your information, contact ${esc(T.contact)}.`],

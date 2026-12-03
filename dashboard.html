@@ -152,7 +152,7 @@ input,select{width:100%;font:16px Rubik,sans-serif;padding:10px 12px;border-radi
         <form id="closeForm">
           <div class="formrow">
             <div><label for="nTop">Number of winners</label><input id="nTop" type="number" min="1" max="20" value="3" inputmode="numeric" required></div>
-            <div><label for="prize">Prize</label><input id="prize" required></div>
+            <div style="grid-column:1/-1"><label for="prize">Prizes, 1st; 2nd; 3rd (separate with ;)</label><input id="prize" required></div>
           </div>
           <button class="warn" id="closeBtn" style="margin-top:10px">End competition</button>
         </form>
@@ -168,7 +168,7 @@ input,select{width:100%;font:16px Rubik,sans-serif;padding:10px 12px;border-radi
 const CONFIG={
   shopName:'Mwezi Mart',
   minSpend:100,            // a card is given for every K100 spent
-  prize:'K1,000 Mwezi Mart voucher',
+  prize:'K1,000 voucher; K500 voucher; K250 voucher',
   supabaseUrl:'https://ufgbalbawzvbpmzhsddx.supabase.co',
   supabaseKey:'sb_publishable_vtuCADW7iQ0JTWheExOZKA_S4nXo9Kf'
 };
